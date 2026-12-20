@@ -1,0 +1,128 @@
+{
+  "config_hash_mode_a": "d497fb67be6b4c7596e2915869833d293281cf73291a086461149b61ef35b0f9",
+  "config_hash_mode_b": "8dca2dca75625a20b2480f9228cd72453aee05c44df93e964106ea76812e9335",
+  "data_sha256": "c23bea56573c3a6ef8e91fe0d06a6ce0f9e2f76139727e1290383029d4d2df93",
+  "boundaries": {
+    "first_valid_date": "2018-07-19",
+    "last_research_date": "2026-06-20",
+    "first_holdout_date": "2026-06-23",
+    "last_holdout_date": "2026-12-19",
+    "barrier_days": 3,
+    "holdout_touched": false
+  },
+  "mode_a": {
+    "n_folds": 73,
+    "first_fold": {
+      "fold_id": 0,
+      "train_start_idx": 199,
+      "train_end_idx": 928,
+      "test_start_idx": 931,
+      "test_end_idx": 960,
+      "train_start_date": "2018-07-19",
+      "train_end_date": "2020-07-17",
+      "test_start_date": "2020-07-20",
+      "test_end_date": "2020-08-18",
+      "n_train": 730,
+      "n_test": 30
+    },
+    "last_fold": {
+      "fold_id": 72,
+      "train_start_idx": 199,
+      "train_end_idx": 3088,
+      "test_start_idx": 3091,
+      "test_end_idx": 3092,
+      "train_start_date": "2018-07-19",
+      "train_end_date": "2026-06-16",
+      "test_start_date": "2026-06-19",
+      "test_end_date": "2026-06-20",
+      "n_train": 2890,
+      "n_test": 2
+    },
+    "oos_rows": 2162,
+    "oos_start": "2020-07-20",
+    "oos_end": "2026-06-20",
+    "predictive_metrics": {
+      "n_eval": 2162,
+      "horizon": 1,
+      "baseline_const_train_mean": {
+        "mse": 0.000918552906049137,
+        "mae": 0.0208594762881107,
+        "r2_oos": 0.0,
+        "spearman_ic": 0.0,
+        "dir_acc": 0.5046253469010176
+      },
+      "linear": {
+        "mse": 0.0009199964521519589,
+        "mae": 0.02089298367274512,
+        "r2_oos": -0.0015715437764285412,
+        "spearman_ic": 0.034274218301631576,
+        "spearman_pval": 0.11111411196277637,
+        "dir_acc": 0.498149861239593,
+        "delta_mse_vs_base": 1.4435461028218782e-06,
+        "delta_mae_vs_base": 3.350738463442013e-05
+      },
+      "xgb": {
+        "mse": 0.0009247287021003366,
+        "mae": 0.02108702466899446,
+        "r2_oos": -0.006723397215913085,
+        "spearman_ic": -0.0033769009182701725,
+        "spearman_pval": 0.8753028094328351,
+        "dir_acc": 0.5009250693802035,
+        "delta_mse_vs_base": 6.17579605119965e-06,
+        "delta_mae_vs_base": 0.0002275483808837596
+      },
+      "ensemble": {
+        "mse": 0.0009200064200877066,
+        "mae": 0.020952577800722783,
+        "r2_oos": -0.0015823955582716653,
+        "spearman_ic": 0.013754125509599383,
+        "spearman_pval": 0.5226991805741193,
+        "dir_acc": 0.4967622571692877,
+        "delta_mse_vs_base": 1.4535140385696322e-06,
+        "delta_mae_vs_base": 9.310151261208294e-05
+      },
+      "ensemble_shrunk": {
+        "mse": 0.00091744189062888,
+        "mae": 0.020873525044110244,
+        "r2_oos": 0.0012095279574431128,
+        "spearman_ic": 0.006450664454755129,
+        "spearman_pval": 0.7643539627856019,
+        "dir_acc": 0.49953746530989823,
+        "delta_mse_vs_base": -1.111015420257014e-06,
+        "delta_mae_vs_base": 1.4048755999543361e-05
+      }
+    }
+  },
+  "mode_b": {
+    "n_folds": 73,
+    "n_calibrated_folds": 64,
+    "oos_rows": 2162,
+    "oos_start": "2020-07-20",
+    "oos_end": "2026-06-20",
+    "p0_mean": 0.5178447804772093,
+    "p1_mean": 0.6044179897846533,
+    "predictive_metrics": {
+      "n_eval": 2162,
+      "baseline_const_base_rate": {
+        "log_loss": 0.6934906017749549,
+        "brier": 0.2501713749359678,
+        "auc": 0.4962309396719275
+      },
+      "linear": {
+        "log_loss": 0.6907611762044237,
+        "brier": 0.24881955923465318,
+        "auc": 0.5350225638681994
+      },
+      "xgb": {
+        "log_loss": 0.6913280883074933,
+        "brier": 0.24911021948091586,
+        "auc": 0.5319471509960537
+      },
+      "ensemble": {
+        "log_loss": 0.690468640899958,
+        "brier": 0.24868316456774278,
+        "auc": 0.5351962966671544
+      }
+    }
+  }
+}

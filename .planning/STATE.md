@@ -2,17 +2,16 @@
 
 ## Current Position
 - **Milestone:** v2.3-research
-- **Active Phase:** Phase 2 — Models & Walk-Forward (**COMPLETED — paused for user approval**)
-- **Next Phase:** Phase 3a — Backtest, Baselines, Inference & Sensitivity (blocked on explicit user approval)
+- **Active Phase:** Phase 3a — Backtest, Baselines, Inference & Sensitivity (**COMPLETED — paused for `n_trials_prior` & freeze authorization**)
+- **Next Phase:** Phase 3b (`--freeze`) → Phase 3c (`--holdout` single shot) → Final report & push to private GitHub repo `btc-quant-strategy-v1`
 - **Last Updated:** 2026-12-20
 
 ## Locked Decisions
-- GitHub private repository name confirmed: **`btc-quant-strategy-v1`**.
-- All Section 1.1 parameters from `prompt_v2_3_pipeline_quantitativo_btc_usdt.md` remain frozen (`config_hash = d497fb67be6b4c7596e2915869833d293281cf73291a086461149b61ef35b0f9`).
-- Real BTC/USDT Parquet frozen (`sha256 = c23bea56573c3a6ef8e91fe0d06a6ce0f9e2f76139727e1290383029d4d2df93`, 3,275 rows).
-- `scikit-learn==1.10.0` confirmed: `LogisticRegression(l1_ratio=0.0, alpha=2.0, max_iter=1000)` == `C=0.5` with zero warnings.
-- `n_trials_prior` excluded from `config_hash` (defaults to `0` until user specifies before Phase 3b).
-- Hold-out strictly untouched.
+- GitHub private repository name: **`btc-quant-strategy-v1`**.
+- Official `config_hash` (excl. `n_trials_prior`): `d497fb67be6b4c7596e2915869833d293281cf73291a086461149b61ef35b0f9`.
+- Real BTC/USDT Parquet SHA-256: `c23bea56573c3a6ef8e91fe0d06a6ce0f9e2f76139727e1290383029d4d2df93`.
+- Hold-out strictly UNTOUCHED.
+- Full pytest suite: **23/23 passing** (zero warnings in `src`).
 
 ## Next Step
-Wait for explicit user approval of `reports/phase_2_report.md` before starting Phase 3a.
+Wait for user to provide `n_trials_prior` (default `0`) and authorize Phase 3b (`--freeze`) and Phase 3c (`--holdout`).

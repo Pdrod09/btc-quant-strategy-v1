@@ -362,3 +362,109 @@ def test_17_holdout_lock_guards(tmp_path) -> None:
             result_path=result_path,
             runner=lambda: {"ok": True},
         )
+
+
+def test_05_execution_shift_no_same_day_capture() -> None:
+    """Test 5: A perfect signal at t captures ONLY t+1->t+2, never the return of t."""
+    dates = pd.date_range("2024-01-01", periods=6, freq="D", tz="UTC")
+    # Huge spike occurs from open[0]->open[1] (return of day 0), then flat 100->100->...
+    opens = np.array([100.0, 200.0, 200.0, 200.0, 200.0, 200.0], dtype=np.float64)
+    btc_df = pd.DataFrame(
+        {
+            "open": opens,
+            "high": opens * 1.01,
+            "low": opens * 0.99,
+            "close": opens,
+            "volume": np.full(len(opens), 1000.0),
+        },
+        index=dates,
+    )
+    from src.backtest import run_backtest
+
+    # "Perfect" signal w=1.0 on day 0 ONLY
+    w_sig = pd.Series([1.0, 0.0, 0.0, 0.0], index=dates[:4])
+    res = run_backtest(
+        w_sig,
+        btc_df,
+        cfg=DEFAULT_CONFIG.with_overrides(fee_per_side=0.0, slippage_per_side=0.0, cash_apy=0.0),
+    )
+    # Must NOT capture 100->200 jump; enters at open[1]=200 and exits at open[2]=200 -> 0% return!
+    assert float(res.daily_returns.iloc[0]) == pytest.approx(0.0, abs=1e-12)
+    assert float(res.equity.iloc[0]) == pytest.approx(100.0, abs=1e-12)
+
+
+def test_06b_oracle_shuffled_target_economic() -> None:
+    """Test 6b: Net excess Sharpe vs constant equivalent exposure under permuted y_t satisfies mean - 3*SE <= 0."""
+    from src.backtest import apply_causal_ema, compute_target_weights, run_backtest
+    from src.baselines import build_constant_exposure_weights
+    from src.evaluate import compute_strategy_metrics
+    from src.model import compute_ewma_variance, fit_mode_a_fold
+
+    df_base = generate_synthetic_btc(start_date="2018-01-01", end_date="2023-06-30", seed=123)
+    n_seeds = DEFAULT_CONFIG.oracle_seeds  # 20
+    xgb_fast = dict(DEFAULT_CONFIG.xgb_params)
+    xgb_fast["n_estimators"] = DEFAULT_CONFIG.oracle_n_estimators  # 30
+    cfg = DEFAULT_CONFIG.with_overrides(
+        model_mode="A",
+        xgb_params=xgb_fast,
+        test_step_days=DEFAULT_CONFIG.oracle_test_step_days,  # 90
+        holdout_days=180,
+    )
+
+    features = build_features(df_base)
+    y_orig = build_raw_target(df_base, horizon=1).to_numpy(dtype=np.float64)
+    ewma_var = compute_ewma_variance(features["ret_log_1d"], lam=cfg.ewma_lambda, horizon=1).to_numpy(dtype=np.float64)
+    bounds = compute_boundaries(features, cfg=cfg)
+    eval_start = bounds.first_valid_pos + cfg.min_train_days - 1 + bounds.barrier
+    folds = generate_expanding_folds(
+        start_valid_pos=bounds.first_valid_pos,
+        eval_start_pos=eval_start,
+        eval_end_pos_incl=bounds.last_research_pos,
+        min_train_days=cfg.min_train_days,
+        test_step_days=cfg.test_step_days,
+        barrier=bounds.barrier,
+    )
+    X_all = features.loc[:, list(FEATURES_12)].to_numpy(dtype=np.float64)
+    dates = df_base.index
+    labeled_idx = np.where(~np.isnan(y_orig))[0]
+
+    excess_sharpes: list[float] = []
+    for seed in range(n_seeds):
+        rng = np.random.default_rng(2000 + seed)
+        y_perm = np.full_like(y_orig, np.nan)
+        y_perm[labeled_idx] = rng.permutation(y_orig[labeled_idx])
+
+        oos_dates, shrunk_preds, var_vals = [], [], []
+        for tr_idx, te_idx in folds:
+            tr_v = tr_idx[~np.isnan(y_perm[tr_idx])]
+            art = fit_mode_a_fold(X_all[tr_v], y_perm[tr_v], cfg=cfg)
+            preds = art.predict(X_all[te_idx])
+            oos_dates.append(dates[te_idx])
+            shrunk_preds.append(preds["pred_shrunk"])
+            var_vals.append(ewma_var[te_idx])
+
+        pred_df = pd.DataFrame(
+            {
+                "pred_shrunk": np.concatenate(shrunk_preds),
+                "ewma_var_h": np.concatenate(var_vals),
+            },
+            index=pd.DatetimeIndex(np.concatenate(oos_dates), tz="UTC"),
+        )
+        w_strat = apply_causal_ema(compute_target_weights(pred_df, cfg=cfg), span=cfg.ema_span)
+        bt_strat = run_backtest(w_strat, df_base, cfg=cfg)
+        m_strat = compute_strategy_metrics(bt_strat, cash_apy=cfg.cash_apy)
+
+        if bt_strat.avg_exposure > 1e-6:
+            w_ce = build_constant_exposure_weights(bt_strat.equity.index, bt_strat.avg_exposure)
+            bt_ce = run_backtest(w_ce, df_base, cfg=cfg)
+            m_ce = compute_strategy_metrics(bt_ce, cash_apy=cfg.cash_apy)
+            excess_sharpes.append(m_strat["sharpe_annual"] - m_ce["sharpe_annual"])
+        else:
+            excess_sharpes.append(m_strat["sharpe_annual"])
+
+    mean_exc = float(np.mean(excess_sharpes))
+    se_exc = float(np.std(excess_sharpes, ddof=1) / np.sqrt(n_seeds))
+    assert mean_exc - 3.0 * se_exc <= 0.0, (
+        f"Oracle 6b failed: mean_exc_SR={mean_exc:.3f}, 3*SE={3*se_exc:.3f} "
+        f"(lower bound {mean_exc - 3*se_exc:.3f} > 0)"
+    )

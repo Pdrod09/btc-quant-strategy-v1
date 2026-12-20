@@ -1,0 +1,24 @@
+{
+  "columns": [
+    "open_time",
+    "close_time",
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume",
+    "quote_asset_volume",
+    "number_of_trades",
+    "taker_buy_base_asset_volume",
+    "taker_buy_quote_asset_volume",
+    "is_zero_fee_regime"
+  ],
+  "end_date": "2026-12-19",
+  "first_date": "2018-01-01",
+  "last_date": "2026-12-19",
+  "loader_version": "2.3.0",
+  "rows": 3275,
+  "sha256": "c23bea56573c3a6ef8e91fe0d06a6ce0f9e2f76139727e1290383029d4d2df93",
+  "synthetic": false,
+  "zero_fee_rows": 257
+}

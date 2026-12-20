@@ -1,0 +1,12 @@
+{
+  "dividend_warning": "^GSPC and ^BVSP are price indices (excluding dividends), which understates long-horizon equity total returns relative to BTC/USDT.",
+  "end_date": "2026-12-19",
+  "fx_ffilled_dates": 1,
+  "tickers_status": {
+    "IBOV_USD": "ok (2228 rows, fx_ffilled=1)",
+    "USDBRL=X": "ok (2334 rows)",
+    "^BVSP": "ok (2228 rows)",
+    "^GSPC": "ok (2254 rows)"
+  },
+  "yfinance_version": "1.9.0"
+}

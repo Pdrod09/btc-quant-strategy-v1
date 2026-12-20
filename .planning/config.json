@@ -1,0 +1,16 @@
+{
+  "project": "ML_Bitcoin2026",
+  "spec": "prompt_v2_3_pipeline_quantitativo_btc_usdt.md",
+  "workflow": {
+    "mode": "phased_with_human_pauses",
+    "auto_advance": false,
+    "require_phase_approval": true,
+    "commit_per_phase": true,
+    "test_runner": "pytest"
+  },
+  "milestone": "v2.3-research",
+  "github": {
+    "visibility": "private",
+    "push_target": "final_result"
+  }
+}

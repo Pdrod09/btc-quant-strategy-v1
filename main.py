@@ -169,16 +169,41 @@ def execute_holdout_locked(
             if cfg.model_mode == "A"
             else compute_predictive_metrics_mode_b(oos_df)
         )
+        # Cold-start hold-out backtest: equity resets to 100 in cash, EMA starts cold on first_holdout
+        from src.backtest import apply_causal_ema, compute_target_weights, run_backtest
+        from src.baselines import build_buy_and_hold_weights
+        from src.evaluate import compute_strategy_metrics, generate_holdout_chart
+
+        w_raw_ho = compute_target_weights(oos_df, cfg=cfg)
+        w_ema_ho = apply_causal_ema(w_raw_ho, span=cfg.ema_span)
+        bt_ho = run_backtest(w_ema_ho, btc_df, cfg=cfg, initial_capital=100.0)
+        m_ho = compute_strategy_metrics(bt_ho, cash_apy=cfg.cash_apy)
+
+        bh_ho = run_backtest(build_buy_and_hold_weights(bt_ho.equity.index), btc_df, cfg=cfg, initial_capital=100.0)
+        m_bh_ho = compute_strategy_metrics(bh_ho, cash_apy=cfg.cash_apy)
+
+        chart_path = generate_holdout_chart(bt_ho, bh_ho, reports_dir=result_path.parent)
         result = {
             "timestamp_utc": datetime.now(timezone.utc).isoformat(),
             "config_hash": cfg.config_hash,
             "data_sha256": frozen["data_sha256"],
             "n_calendar_days": int(len(oos_df)),
             "n_evaluated_days": int(oos_df["y_raw"].notna().sum()),
+            "skipped_terminal_rows": int(bt_ho.skipped_terminal_rows),
             "first_date": oos_df.index.min().strftime("%Y-%m-%d"),
             "last_date": oos_df.index.max().strftime("%Y-%m-%d"),
+            "first_evaluated_date": bt_ho.equity.index.min().strftime("%Y-%m-%d"),
+            "last_evaluated_date": bt_ho.equity.index.max().strftime("%Y-%m-%d"),
             "n_folds": len(fold_meta),
+            "low_power_note": (
+                "T ≈ 0.5 yr => under normality SE(SR) ≈ sqrt(1/0.5) ≈ 1.41 (95% CI ≈ ±2.8 Sharpe points). "
+                "Interpret hold-out strictly as a smoke test against catastrophic failure."
+            ),
             "predictive_metrics": pred_metrics,
+            "strategy_metrics": m_ho,
+            "allocation_sanity": bt_ho.sanity_report,
+            "buy_and_hold_metrics": m_bh_ho,
+            "holdout_chart": str(chart_path),
         }
         result_path.parent.mkdir(parents=True, exist_ok=True)
         oos_df.to_parquet(result_path.parent / "holdout_oos_predictions.parquet", index=True)
